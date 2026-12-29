@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[ADMIN] Nusa Control — Private Console</title>
+  <style>
+    :root {
+      --bg: #0b0d12; --side: #11151d; --card: #161b25; --card2: #1c2330;
+      --line: #2a3345; --txt: #f1f5f9; --mut: #94a3b8;
+      --pri: #f59e0b; --pri2: #fbbf24; --pri-bg: rgba(245,158,11,0.14);
+      --ok: #10b981; --ok-bg: rgba(16,185,129,0.14);
+      --info: #38bdf8; --err: #ef4444; --rad: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; min-height: 100vh; font-size: 13.5px; line-height: 1.45; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--pri2); text-decoration: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+    .mut { color: var(--mut); font-size: 12px; }
+    .btn { border: 1px solid var(--line); background: var(--card2); color: var(--txt); padding: 8px 12px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .btn:hover { border-color: var(--pri); }
+    .btn.pri { background: var(--pri); border-color: var(--pri); color: #160e00; }
+    .btn.pri:hover { background: var(--pri2); }
+    .btn.ok { border-color: rgba(16,185,129,0.5); color: #6ee7b7; background: var(--ok-bg); }
+    .btn.err { border-color: rgba(239,68,68,0.5); color: #fca5a5; background: rgba(239,68,68,0.12); }
+    .btn.info { border-color: rgba(56,189,248,0.45); color: #bae6fd; background: rgba(56,189,248,0.1); }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
+    .input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; outline: none; }
+    .input:focus, select:focus, textarea:focus { border-color: var(--pri); }
+    textarea { min-height: 90px; resize: vertical; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 11.5px; color: var(--mut); margin-bottom: 4px; font-weight: 600; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: var(--card2); color: var(--mut); }
+    .badge.pri { color: var(--pri2); border-color: rgba(245,158,11,0.45); background: var(--pri-bg); }
+    .badge.ok { color: #6ee7b7; border-color: rgba(16,185,129,0.45); background: var(--ok-bg); }
+    .badge.err { color: #fca5a5; border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); }
+    .alert { padding: 10px 12px; border-radius: 9px; font-size: 12.5px; margin-bottom: 12px; border: 1px solid var(--line); background: var(--card2); }
+    .alert.warn { border-color: rgba(245,158,11,0.45); background: var(--pri-bg); color: #fde68a; }
+    .alert.ok { border-color: rgba(16,185,129,0.4); background: var(--ok-bg); color: #a7f3d0; }
+    .alert.err { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fecaca; }
+
+    #loginWrap { min-height: 100vh; display: grid; place-items: center; padding: 18px; background: radial-gradient(circle at 20% 0%, #241907 0%, var(--bg) 45%); }
+    .login-card { width: 100%; max-width: 410px; background: var(--card); border: 1px solid rgba(245,158,11,0.3); border-radius: 16px; padding: 24px; }
+
+    #appWrap { display: none; min-height: 100vh; grid-template-columns: 250px minmax(0, 1fr); }
+    .sidebar { background: var(--side); border-right: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 5px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .s-brand { display: flex; align-items: center; gap: 10px; padding: 6px 4px 14px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+    .s-logo { width: 34px; height: 34px; border-radius: 9px; background: var(--pri-bg); border: 1px solid rgba(245,158,11,0.55); display: grid; place-items: center; font-weight: 800; color: var(--pri2); }
+    .nav-btn { width: 100%; text-align: left; padding: 9px 11px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--mut); cursor: pointer; font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+    .nav-btn.active { background: var(--pri-bg); border-color: rgba(245,158,11,0.4); color: var(--pri2); }
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .topbar { background: var(--side); border-bottom: 2px solid rgba(245,158,11,0.35); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 20; flex-wrap: wrap; }
+    .content { padding: 16px; max-width: 1220px; width: 100%; }
+    .menu-toggle { display: none; }
+    @media (max-width: 860px) {
+      #appWrap { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; left: -270px; top: 0; width: 255px; z-index: 60; transition: .2s; box-shadow: 12px 0 30px rgba(0,0,0,0.65); }
+      .sidebar.open { left: 0; }
+      .menu-toggle { display: inline-flex; }
+    }
+    .mod { display: none; }
+    .mod.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--rad); padding: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 16px; margin-bottom: 4px; }
+    .card h3 { font-size: 14px; margin-bottom: 8px; }
+    .grid { display: grid; gap: 10px; }
+    .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (max-width: 720px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } }
+    .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .kpi .l { font-size: 11px; color: var(--mut); text-transform: uppercase; }
+    .kpi .v { font-size: 20px; font-weight: 800; margin-top: 3px; }
+    .kpi .v.pri { color: var(--pri2); }
+    .kpi .v.ok { color: #6ee7b7; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: 11px; color: var(--mut); text-transform: uppercase; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; place-items: center; z-index: 80; padding: 14px; }
+    .modal-bg.open { display: grid; }
+    .modal { width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+    .toast { position: fixed; bottom: 16px; right: 16px; background: var(--card2); border: 1px solid var(--pri); color: var(--txt); padding: 9px 13px; border-radius: 9px; font-size: 12.5px; z-index: 100; display: none; max-width: 90vw; }
+  </style>
+</head>
+<body>
+
+<div id="loginWrap">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <div class="s-logo">A</div>
+      <div>
+        <h1 style="font-size:18px;">Nusa Admin Console</h1>
+        <div class="mut">Panel Privat Terpisah · SHA-256 Auth</div>
+      </div>
+    </div>
+    <span class="badge pri" style="margin-bottom:12px;">TERPISAH DARI WEB UTAMA</span>
+    <div id="iframeWarnLogin" class="alert warn" style="display:none;">Terdeteksi di dalam iframe. Untuk kinerja penuh (SHA-256, simpan lokal, ekspor), buka langsung dari URL Cloudflare Pages atau localhost PC.</div>
+    <div class="field">
+      <label>PIN Admin</label>
+      <input class="input mono" id="inpPin" type="password" inputmode="numeric" placeholder="Masukkan PIN (default: 202699)" />
+    </div>
+    <div class="field">
+      <label>Simpan Sesi Login</label>
+      <select id="selLoginTtl">
+        <option value="24">24 Jam (tidak ulang saat refresh)</option>
+        <option value="168">7 Hari</option>
+        <option value="720">30 Hari</option>
+        <option value="1">1 Jam</option>
+        <option value="0">Tetap terbuka sampai klik Kunci</option>
+      </select>
+    </div>
+    <div id="loginErr" class="alert err" style="display:none;"></div>
+    <button class="btn pri" id="btnLogin" style="width:100%;justify-content:center;">Masuk Panel Admin</button>
+    <p class="mut" style="margin-top:12px;">Target publik: <span class="mono">nusa-token-id.github.io/NUSA-TOKEN-/</span></p>
+  </div>
+</div>
+
+<div id="appWrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="s-brand">
+      <div class="s-logo">A</div>
+      <div><div style="font-weight:800;color:var(--pri2);">ADMIN PRIVAT</div><div class="mut">Nusa Control v3</div></div>
+    </div>
+    <button class="nav-btn active" data-mod="dashboard">Dashboard</button>
+    <button class="nav-btn" data-mod="config">Konfigurasi & Tokenomics</button>
+    <button class="nav-btn" data-mod="participants">Peserta & Allowlist <span class="badge" id="nbUsers">0</span></button>
+    <button class="nav-btn" data-mod="requests">Klaim & Staking Queue <span class="badge pri" id="nbReqs">0</span></button>
+    <button class="nav-btn" data-mod="tasks">Misi, Check-in & Pool</button>
+    <button class="nav-btn" data-mod="cms">Konten CMS & FAQ</button>
+    <button class="nav-btn" data-mod="merkle">Merkle Snapshot (SHA-256)</button>
+    <button class="nav-btn" data-mod="sync">Sinkronisasi & GitHub</button>
+    <button class="nav-btn" data-mod="security">Keamanan & Audit Log</button>
+    <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);" class="mut">
+      <div>Mode: <b>Standalone Cross-Origin</b></div>
+      <div>Draft: <b id="sideVer">v5</b> · Live: <b id="sideLiveVer">-</b></div>
+      <a class="btn sm ok" id="sideOpenPub" href="https://nusa-token-id.github.io/NUSA-TOKEN-/" target="_blank" rel="noopener" style="margin-top:8px;width:100%;justify-content:center;">Buka Web Utama ↗</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="btn sm menu-toggle" id="btnMenu">Menu</button>
+        <strong id="pageTitle">Dashboard</strong>
+        <span class="badge pri" id="saveBadge">Draft Tersimpan</span>
+        <span class="badge" id="liveCompareBadge">Live: Belum Dicek</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn sm" id="btnCheckLive">Cek Live vs Draft</button>
+        <button class="btn sm info" id="btnPreviewJson">Salin JSON</button>
+        <button class="btn sm" id="btnExportCfg">Download JSON</button>
+        <button class="btn sm pri" id="btnSavePublish">Simpan & Push</button>
+        <button class="btn sm err" id="btnLock">Kunci</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div id="syncWarnBanner" class="alert warn" style="display:none;">
+        Belum ada tujuan Push aktif. Isi <b>Firebase RTDB</b> atau <b>GitHub Token (PAT)</b> di tab <b>Sinkronisasi & GitHub</b> agar klik <b>Simpan & Push</b> langsung memperbarui web utama.
+      </div>
+
+      <!-- 1. DASHBOARD -->
+      <section class="mod active" id="mod-dashboard">
+        <div class="grid g4" style="margin-bottom:14px;">
+          <div class="kpi"><div class="l">Total Peserta Allowlist</div><div class="v" id="kUsers">0</div></div>
+          <div class="kpi"><div class="l">Eligible / Aktif</div><div class="v ok" id="kElig">0</div></div>
+          <div class="kpi"><div class="l">Total Alokasi</div><div class="v" id="kAlloc">0</div></div>
+          <div class="kpi"><div class="l">Estimasi Nilai Airdrop</div><div class="v pri" id="kVal">$0</div></div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <h3>Status & Perbandingan Web Utama</h3>
+            <div class="row" style="margin:10px 0;">
+              <div>Status Draft: <span class="badge pri" id="dashStatus">UPCOMING</span></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn sm" data-setstatus="UPCOMING">UPCOMING</button>
+                <button class="btn sm ok" data-setstatus="LIVE">LIVE</button>
+                <button class="btn sm" data-setstatus="PAUSED">PAUSED</button>
+                <button class="btn sm err" data-setstatus="ENDED">ENDED</button>
+              </div>
+            </div>
+            <div class="mut" id="dashMeta"></div>
+            <div id="liveDiffBox" class="mut" style="margin-top:10px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;">Klik <b>Cek Live vs Draft</b> untuk melihat versi yang sedang tampil di web publik.</div>
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn sm info" id="btnDashPullFb">Tarik Antrian Firebase</button>
+              <button class="btn sm" id="btnDashPullLive">Salin Config dari Live Web</button>
+              <button class="btn sm" id="btnDashMerkle">Bangun Ulang Merkle Root</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Aktivitas Audit Terakhir</h3>
+            <div id="dashAudit" class="mut">Belum ada aktivitas.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. KONFIGURASI & TOKENOMICS -->
+      <section class="mod" id="mod-config">
+        <div class="card">
+          <h2>1. Identitas Proyek & Jaringan</h2>
+          <div class="grid g3">
+            <div class="field"><label>Nama Proyek</label><input class="input" data-cfg="projectName" /></div>
+            <div class="field"><label>Nama Token</label><input class="input" data-cfg="tokenName" /></div>
+            <div class="field"><label>Simbol Token</label><input class="input" data-cfg="symbol" /></div>
+            <div class="field"><label>Badge Singkat</label><input class="input" data-cfg="badge" /></div>
+            <div class="field"><label>Jaringan</label>
+              <select class="input" data-cfg="network">
+                <option>opBNB / BNB Smart Chain (BEP-20)</option>
+                <option>opBNB</option>
+                <option>BNB Smart Chain (BSC)</option>
+                <option>Base</option>
+                <option>Multi-Chain</option>
+              </select>
+            </div>
+            <div class="field"><label>Chain ID</label><input class="input" type="number" data-cfg="chainId" /></div>
+          </div>
+          <div class="field"><label>Tagline</label><input class="input" data-cfg="tagline" /></div>
+          <div class="grid g2">
+            <div class="field"><label>Contract Address (EVM 0x...)</label><input class="input mono" data-cfg="contractAddress" /></div>
+            <div class="field"><label>Izinkan Alamat Non-EVM (Solana dll.)</label>
+              <select class="input" id="cfgAllowNonEvm"><option value="false">Tidak (Hanya 0x...)</option><option value="true">Ya (Izinkan format lain)</option></select>
+            </div>
+          </div>
+          <div class="grid g3">
+            <div class="field"><label>Website Resmi</label><input class="input" data-link="website" /></div>
+            <div class="field"><label>X / Twitter</label><input class="input" data-link="twitter" /></div>
+            <div class="field"><label>Telegram</label><input class="input" data-link="telegram" /></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Ekonomi, Biaya Klaim/Withdraw & Jadwal</h2>
+          <div class="grid g4">
+            <div class="field"><label>Total Supply</label><input class="input" type="number" data-eco="totalSupply" /></div>
+            <div class="field"><label>% Airdrop</label><input class="input" type="number" data-eco="airdropAllocationPct" /></div>
+            <div class="field"><label>Alokasi Base / Wallet</label><input class="input" type="number" data-eco="baseAllocation" /></div>
+            <div class="field"><label>Reward Referral</label><input class="input" type="number" data-eco="referralReward" /></div>
+            <div class="field"><label>Harga Token (USD)</label><input class="input" type="number" step="0.001" data-eco="tokenPriceUsd" /></div>
+            <div class="field"><label>Mode Biaya Klaim</label>
+              <select class="input" id="ecoGasless"><option value="false">Berbayar (Biaya Gas BNB)</option><option value="true">Gratis (Gasless)</option></select>
+            </div>
+            <div class="field"><label>Biaya Klaim (USD)</label><input class="input" type="number" step="0.01" data-eco="claimFeeUsd" /></div>
+            <div class="field"><label>Biaya Withdraw (USD)</label><input class="input" type="number" step="0.01" data-eco="withdrawFeeUsd" /></div>
+          </div>
+          <div class="field"><label>Label Tampilan Biaya Klaim</label><input class="input" data-eco="claimFeeLabel" /></div>
+          <div class="grid g2">
+            <div class="field"><label>Alamat Penerima Fee BNB / opBNB</label><input class="input mono" data-eco="feeReceiverBnb" /></div>
+            <div class="field"><label>Alamat Deposit USDT Staking (BEP-20)</label><input class="input mono" data-eco="stakingDepositUsdtBep20" /></div>
+          </div>
+          <div class="grid g3">
+            <div class="field"><label>Tanggal Launch (ISO +07:00)</label><input class="input mono" data-cfg="launchDateIso" /></div>
+            <div class="field"><label>Tanggal Snapshot</label><input class="input mono" data-cfg="snapshotDateIso" /></div>
+            <div class="field"><label>Status Airdrop</label>
+              <select class="input" data-cfg="status"><option>UPCOMING</option><option>LIVE</option><option>PAUSED</option><option>ENDED</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row"><h3>3. Alokasi Tokenomics (<span id="tokPctSum">100%</span>)</h3><button class="btn sm pri" id="btnAddTok">+ Tambah Baris</button></div>
+          <div id="tokEditor" style="margin-top:10px;"></div>
+        </div>
+      </section>
+
+      <!-- 3. PESERTA & ALLOWLIST -->
+      <section class="mod" id="mod-participants">
+        <div class="card">
+          <div class="row">
+            <div><h2>Manajemen Peserta & Allowlist</h2><p class="mut">Atur bonus kustom, misi, check-in, status eligible/blocked, atau import CSV.</p></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm pri" id="btnAddUser">+ Tambah Peserta</button>
+              <button class="btn sm" id="btnBulkBonus">Bonus Massal</button>
+              <button class="btn sm info" id="btnOpenImportCsv">Import CSV / Baris</button>
+              <button class="btn sm" id="btnExportCsv">Export CSV</button>
+            </div>
+          </div>
+          <div class="grid g3" style="margin:12px 0;">
+            <input class="input mono" id="pSearch" placeholder="Cari wallet atau catatan..." />
+            <select class="input" id="pFilter"><option value="ALL">Semua Status</option><option value="ELIGIBLE">ELIGIBLE</option><option value="PENDING">PENDING</option><option value="BLOCKED">BLOCKED</option></select>
+            <div class="mut" style="align-self:center;" id="pSummary">Menampilkan 0 data</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Wallet</th><th>Base</th><th>Misi</th><th>CI</th><th>Ref</th><th>Bonus</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="pBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. ANTRIAN KLAIM & STAKING -->
+      <section class="mod" id="mod-requests">
+        <div class="card">
+          <div class="row">
+            <div><h2>Antrian Klaim Fee & Deposit Staking</h2><p class="mut">Tarik pengajuan pengguna dari Firebase Realtime Database.</p></div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn sm info" id="btnPullReqs">Tarik dari Firebase</button>
+              <button class="btn sm" id="btnClearReqs">Bersihkan Arsip</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead><tr><th>Waktu</th><th>Tipe</th><th>Wallet</th><th>TX Hash / Ref</th><th>Jumlah</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="reqBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. MISI, CHECK-IN & STAKING POOLS -->
+      <section class="mod" id="mod-tasks">
+        <div class="card">
+          <div class="row"><h3>Misi Komunitas</h3><button class="btn sm pri" id="btnAddTask">+ Tambah Misi</button></div>
+          <div id="taskEditor" style="margin-top:10px;"></div>
+        </div>
+        <div class="card">
+          <h3>Reward Check-in 7 Hari ($NUSA)</h3>
+          <div class="grid g4" id="ciEditor" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <div class="row"><h3>Pool Staking & Mining</h3><button class="btn sm pri" id="btnAddPool">+ Tambah Pool</button></div>
+          <div id="poolEditor" style="margin-top:10px;"></div>
+        </div>
+      </section>
+
+      <!-- 6. CMS & FAQ -->
+      <section class="mod" id="mod-cms">
+        <div class="card">
+          <h2>Konten Hero, Banner & Anti-Scam</h2>
+          <div class="field"><label>Judul Hero</label><input class="input" data-cms="heroTitle" /></div>
+          <div class="field"><label>Subjudul Hero</label><textarea class="input" data-cms="heroSubtitle"></textarea></div>
+          <div class="grid g3">
+            <div class="field"><label>Teks Tombol CTA</label><input class="input" data-cms="ctaLabel" /></div>
+            <div class="field"><label>Tampilkan Banner Atas</label><select class="input" id="cmsBannerOn"><option value="true">Aktif</option><option value="false">Sembunyikan</option></select></div>
+            <div class="field"><label>Tipe Banner</label><select class="input" data-cms="bannerType"><option value="info">Info (Biru)</option><option value="warn">Peringatan (Kuning)</option><option value="success">Sukses (Hijau)</option><option value="danger">Bahaya (Merah)</option></select></div>
+          </div>
+          <div class="field"><label>Teks Banner Pengumuman</label><input class="input" data-cms="bannerText" /></div>
+          <div class="field"><label>Domain Resmi (pisahkan koma)</label><input class="input mono" id="cmsDomains" /></div>
+          <div class="field"><label>Teks Anti-Scam Guard</label><textarea class="input" data-cms="antiScamNote"></textarea></div>
+        </div>
+        <div class="card">
+          <div class="row"><h3>Editor FAQ</h3><button class="btn sm pri" id="btnAddFaq">+ Tambah FAQ</button></div>
+          <div id="faqEditor" style="margin-top:10px;"></div>
+        </div>
+      </section>
+
+      <!-- 7. MERKLE SNAPSHOT -->
+      <section class="mod" id="mod-merkle">
+        <div class="card">
+          <div class="row">
+            <div><h2>Merkle Snapshot Generator (SHA-256)</h2><p class="mut">Cocokkan seluruh peserta <b>ELIGIBLE</b> ke Merkle Root & Proof untuk web publik.</p></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm pri" id="btnGenMerkle">Generate Merkle Snapshot</button>
+              <button class="btn sm info" id="btnExportMerkle">Export Snapshot JSON</button>
+            </div>
+          </div>
+          <div class="grid g2" style="margin-top:12px;">
+            <div class="kpi"><div class="l">Merkle Root Aktif</div><div class="mono" id="mkRoot" style="font-size:11.5px;margin-top:4px;">Belum dibuat</div></div>
+            <div class="kpi"><div class="l">Jumlah Leaf Eligible</div><div class="v ok" id="mkCount">0</div></div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label>Inspeksi Proof Wallet</label>
+            <div style="display:flex;gap:8px;">
+              <input class="input mono" id="mkInspect" placeholder="0x..." />
+              <button class="btn sm" id="btnMkInspect">Cek Proof</button>
+            </div>
+            <pre class="mono mut" id="mkInspectOut" style="background:var(--bg);padding:10px;border-radius:8px;margin-top:8px;max-height:200px;overflow:auto;"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. SINKRONISASI & GITHUB -->
+      <section class="mod" id="mod-sync">
+        <div class="card">
+          <h3>Target Web Utama (Publik)</h3>
+          <div class="grid g2" style="align-items:end;">
+            <div class="field" style="margin-bottom:0;"><label>URL Web Publik (untuk Cek Live & tautan cepat)</label><input class="input mono" id="secPubUrl" placeholder="https://nusa-token-id.github.io/NUSA-TOKEN-/" /></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm info" id="btnSyncCheckLive">Cek Versi Live</button>
+              <button class="btn sm" id="btnSyncPullLive">Tarik JSON dari Web Live</button>
+            </div>
+          </div>
+          <p class="mut" id="pubLiveStatus" style="margin-top:8px;">Saat kamu mengganti ke domain `.com` nanti, cukup perbarui URL ini.</p>
+        </div>
+
+        <div class="alert ok">
+          <b>Terpisah & Aman:</b> GitHub PAT dan Firebase Secret hanya tersimpan lokal di browser admin ini (`nusa_admin_secrets_v2`) dan tidak pernah ikut ke file publik `nusa-public-config.json`.
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <h3>Metode A — Firebase Realtime Database (Live Real-Time)</h3>
+            <div class="field"><label>Database URL</label><input class="input mono" id="secFbUrl" placeholder="https://nama-project-default-rtdb.asia-southeast1.firebasedatabase.app" /></div>
+            <div class="field"><label>Database Secret / Auth Token (Opsional)</label><input class="input mono" type="password" id="secFbAuth" /></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm pri" id="btnFbPush">Push ke Firebase</button>
+              <button class="btn sm info" id="btnFbPull">Pull dari Firebase</button>
+              <button class="btn sm" id="btnFbTest">Test Koneksi</button>
+            </div>
+            <p class="mut" id="fbStatus" style="margin-top:8px;">Bila aktif, perubahan langsung tampil di HP semua pengunjung tanpa rebuild GitHub Pages.</p>
+          </div>
+
+          <div class="card">
+            <h3>Metode B — GitHub API Direct Commit (Repo Publik)</h3>
+            <div class="grid g2">
+              <div class="field"><label>Owner / Org</label><input class="input mono" id="ghOwner" placeholder="nusa-token-id" /></div>
+              <div class="field"><label>Nama Repo</label><input class="input mono" id="ghRepo" placeholder="NUSA-TOKEN-" /></div>
+              <div class="field"><label>Branch</label><input class="input mono" id="ghBranch" placeholder="main" /></div>
+              <div class="field"><label>File Path</label><input class="input mono" id="ghPath" placeholder="nusa-public-config.json" /></div>
+            </div>
+            <div class="field"><label>GitHub Fine-grained PAT (Contents: Read & Write)</label><input class="input mono" type="password" id="ghToken" placeholder="github_pat_..." /></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm pri" id="btnGhCommit">Commit ke GitHub</button>
+              <button class="btn sm info" id="btnGhPull">Tarik dari GitHub</button>
+            </div>
+            <p class="mut" id="ghStatus" style="margin-top:8px;">Isi branch `utama` jika branch default repo bernama `utama`.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Metode C — Manual JSON & Import / Backup</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn sm pri" id="btnSyncExport">Download nusa-public-config.json</button>
+            <button class="btn sm info" id="btnSyncPreview">Preview & Salin JSON</button>
+            <button class="btn sm" id="btnSyncImportOpen">Import Paste JSON</button>
+            <label class="btn sm" style="cursor:pointer;">Import File JSON<input type="file" id="inpImportFile" accept=".json" style="display:none;" /></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. KEAMANAN & AUDIT LOG -->
+      <section class="mod" id="mod-security">
+        <div class="grid g2">
+          <div class="card">
+            <h3>Ganti PIN Admin & Durasi Sesi</h3>
+            <div class="field"><label>PIN Lama</label><input class="input mono" type="password" id="oldPin" /></div>
+            <div class="field"><label>PIN Baru (min 4 karakter)</label><input class="input mono" type="password" id="newPin" /></div>
+            <button class="btn sm pri" id="btnChangePin">Update PIN (SHA-256)</button>
+            <hr style="border-color:var(--line);margin:14px 0;" />
+            <div class="field"><label>Durasi Tetap Login</label>
+              <select class="input" id="secTtl">
+                <option value="24">24 Jam</option><option value="168">7 Hari</option><option value="720">30 Hari</option><option value="1">1 Jam</option><option value="0">Jangan Kunci Otomatis</option>
+              </select>
+            </div>
+            <button class="btn sm" id="btnSaveTtl">Simpan Pengaturan Sesi</button>
+          </div>
+          <div class="card">
+            <h3>Diagnostik Origin Terpisah</h3>
+            <div id="diagBox" class="mut" style="line-height:1.8;"></div>
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+              <button class="btn sm err" id="btnFactoryReset">Reset Draft ke Default</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Riwayat Versi Lokal (1-Klik Restore)</h3>
+          <div id="historyBox" class="mut">Belum ada snapshot riwayat.</div>
+        </div>
+
+        <div class="card">
+          <div class="row"><h3>Audit Log</h3><button class="btn sm" id="btnExportAudit">Export Log</button></div>
+          <div class="table-wrap" style="margin-top:8px;">
+            <table><thead><tr><th>Waktu</th><th>Aksi</th><th>Detail</th></tr></thead><tbody id="auditBody"></tbody></table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="row" style="margin-bottom:12px;"><h3 id="modalTitle">Modal</h3><button class="btn sm" id="modalClose">Tutup</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const K_CFG = 'nusa_admin_draft_v3';
+  const K_CFG_OLD = 'nusa_airdrop_config_v2';
+  const K_SEC = 'nusa_admin_secrets_v2';
+  const K_HIST = 'nusa_admin_history_v2';
+  const K_AUDIT = 'nusa_admin_audit_v2';
+  const K_REQS = 'nusa_admin_requests_v2';
+  const DEFAULT_PIN = '202699';
+  const DEFAULT_PUB_URL = 'https://nusa-token-id.github.io/NUSA-TOKEN-/';
+
+  const DEFAULT_CFG = {
+    version: 5, updatedAt: new Date().toISOString(),
+    projectName: 'Nusa Airdrop', tokenName: 'NusaToken', symbol: '$NUSA',
+    tagline: 'Distribusi Token Komunitas Terverifikasi & Transparan', badge: 'PRE-TGE v2',
+    network: 'opBNB / BNB Smart Chain (BEP-20)', chainId: 204, explorerBase: 'https://opbnbscan.com',
+    contractAddress: '0x0000000000000000000000000000000000000000', allowNonEvm: false,
+    status: 'UPCOMING', launchDateIso: '2027-02-15T00:00:00+07:00', snapshotDateIso: '2027-02-10T23:59:59+07:00', claimOpenDateIso: '2027-02-15T08:00:00+07:00',
+    links: { website: DEFAULT_PUB_URL, twitter: 'https://x.com/nusaairdrop', telegram: 'https://t.me/nusaairdrop', docs: '' },
+    economics: {
+      totalSupply: 150000000, airdropAllocationPct: 47, baseAllocation: 200, referralReward: 50, tokenPriceUsd: 0.02,
+      gasless: false, claimFeeUsd: 0.1, claimFeeLabel: '$0.10 (Biaya Gas / Operasional BNB)', withdrawFeeUsd: 0.1,
+      feeReceiverBnb: '0xdFA3B5eDAf59D78645C4ddA9b4aBf8499BCEa9D6',
+      stakingDepositUsdtBep20: '0xdFA3B5eDAf59D78645C4ddA9b4aBf8499BCEa9D6'
+    },
+    cms: {
+      heroTitle: 'Klaim Alokasi Awal NusaToken ($NUSA)',
+      heroSubtitle: 'Distribusi komunitas di jaringan opBNB / BNB Smart Chain dengan verifikasi bukti Merkle SHA-256.',
+      ctaLabel: 'Daftar & Cek Alokasi', bannerEnabled: true, bannerType: 'info',
+      bannerText: 'Peluncuran dijadwalkan pertengahan Februari 2027. Jangan pernah membagikan Seed Phrase atau Private Key.',
+      officialDomains: ['nusa-token-id.github.io'],
+      antiScamNote: 'Tim NusaToken tidak pernah meminta Seed Phrase, Private Key, atau tanda tangan wallet berbahaya.'
+    },
+    tokenomics: [
+      { label: 'Airdrop Komunitas', pct: 47, color: '#10b981', vesting: 'TGE 25%, linear 6 bulan' },
+      { label: 'Likuiditas & DEX', pct: 20, color: '#38bdf8', vesting: 'Terkunci 12 bulan' },
+      { label: 'Ekosistem & Staking', pct: 18, color: '#a78bfa', vesting: 'Emisi 24 bulan' },
+      { label: 'Tim & Dev', pct: 10, color: '#f59e0b', vesting: 'Cliff 6 bln, vesting 18 bln' },
+      { label: 'Treasury', pct: 5, color: '#64748b', vesting: 'Multisig komunitas' }
+    ],
+    tasks: [
+      { id: 't1', title: 'Ikuti Akun X Resmi', desc: 'Follow & aktifkan notifikasi TGE.', platform: 'X / Twitter', reward: 40, url: 'https://x.com/nusaairdrop', required: true, active: true },
+      { id: 't2', title: 'Gabung Grup Telegram', desc: 'Masuk kanal informasi resmi.', platform: 'Telegram', reward: 40, url: 'https://t.me/nusaairdrop', required: true, active: true }
+    ],
+    checkinRewards: [10, 15, 20, 25, 35, 45, 75],
+    stakingPools: [
+      { id: 'p1', name: 'Staking $NUSA Fleksibel', asset: '$NUSA', apy: 24, lockDays: 0, minDeposit: 100, active: true },
+      { id: 'p2', name: 'Vault USDT Mining 30H', asset: 'USDT (BEP-20)', apy: 36, lockDays: 30, minDeposit: 10, active: true }
+    ],
+    faqs: [{ q: 'Berapa biaya klaim?', a: 'Biaya klaim/operasional sebesar $0.10 dalam BNB menuju alamat resmi.' }],
+    allowlist: [],
+    merkle: { root: '', generatedAt: '', count: 0, leaves: {} },
+    firebaseUrl: ''
+  };
+
+  let cfg = structuredClone(DEFAULT_CFG);
+  let secrets = {
+    pinHash: '', ttlHours: 24, sessionUntil: 0,
+    publicSiteUrl: DEFAULT_PUB_URL,
+    fbUrl: '', fbAuth: '',
+    ghOwner: 'nusa-token-id', ghRepo: 'NUSA-TOKEN-', ghBranch: 'main', ghPath: 'nusa-public-config.json', ghToken: ''
+  };
+  let history = [], audits = [], reqs = [], lastLiveVer = null;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => Number(n || 0).toLocaleString('id-ID');
+  const shortAddr = a => a && a.length > 12 ? a.slice(0, 6) + '...' + a.slice(-4) : (a || '-');
+  const inIframe = () => { try { return window.self !== window.top; } catch { return true; } };
+  const pubJsonUrl = () => (secrets.publicSiteUrl || DEFAULT_PUB_URL).trim().replace(/\/+$/, '') + '/nusa-public-config.json?t=' + Date.now();
+
+  function toast(m) {
+    const el = $('toast'); el.textContent = m; el.style.display = 'block';
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.style.display = 'none', 3000);
+  }
+  function utf8ToB64(str) {
+    const bytes = new TextEncoder().encode(str); let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64ToUtf8(b64) {
+    const bin = atob(b64.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  async function sha256(str) {
+    if (!window.crypto || !crypto.subtle) throw new Error('Web Crypto memerlukan HTTPS atau http://localhost');
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function copyText(txt) {
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(() => toast('Disalin ke clipboard')).catch(() => fbCopy(txt));
+    else fbCopy(txt);
+  }
+  function fbCopy(txt) {
+    const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Disalin ke clipboard'); } catch { toast('Salin manual dari kotak teks'); }
+    document.body.removeChild(ta);
+  }
+
+  function mergeCfg(inc) {
+    return {
+      ...DEFAULT_CFG, ...inc,
+      links: { ...DEFAULT_CFG.links, ...(inc.links || {}) },
+      economics: { ...DEFAULT_CFG.economics, ...(inc.economics || {}) },
+      cms: { ...DEFAULT_CFG.cms, ...(inc.cms || {}) },
+      merkle: { ...DEFAULT_CFG.merkle, ...(inc.merkle || {}) },
+      tokenomics: Array.isArray(inc.tokenomics) ? inc.tokenomics : DEFAULT_CFG.tokenomics,
+      tasks: Array.isArray(inc.tasks) ? inc.tasks : DEFAULT_CFG.tasks,
+      checkinRewards: Array.isArray(inc.checkinRewards) && inc.checkinRewards.length ? inc.checkinRewards : DEFAULT_CFG.checkinRewards,
+      stakingPools: Array.isArray(inc.stakingPools) ? inc.stakingPools : DEFAULT_CFG.stakingPools,
+      faqs: Array.isArray(inc.faqs) ? inc.faqs : DEFAULT_CFG.faqs,
+      allowlist: Array.isArray(inc.allowlist) ? inc.allowlist : []
+    };
+  }
+  function loadAllStorage() {
+    try {
+      const s = JSON.parse(localStorage.getItem(K_SEC) || 'null');
+      if (s) secrets = { ...secrets, ...s };
+      const c = JSON.parse(localStorage.getItem(K_CFG) || localStorage.getItem(K_CFG_OLD) || 'null');
+      if (c) cfg = mergeCfg(c);
+      history = JSON.parse(localStorage.getItem(K_HIST) || '[]') || [];
+      audits = JSON.parse(localStorage.getItem(K_AUDIT) || '[]') || [];
+      reqs = JSON.parse(localStorage.getItem(K_REQS) || '[]') || [];
+    } catch {}
+    if (secrets.fbUrl && !cfg.firebaseUrl) cfg.firebaseUrl = secrets.fbUrl;
+  }
+  function saveSecrets() {
+    localStorage.setItem(K_SEC, JSON.stringify(secrets));
+    updateSyncBanner();
+  }
+  function publicConfigObj() {
+    const copy = structuredClone(cfg);
+    delete copy._sameOriginPreview;
+    copy.firebaseUrl = (secrets.fbUrl || copy.firebaseUrl || '').trim().replace(/\/+$/, '');
+    return copy;
+  }
+  function saveDraft(silent) {
+    localStorage.setItem(K_CFG, JSON.stringify(publicConfigObj()));
+    $('saveBadge').textContent = `Draft v${cfg.version} Tersimpan`;
+    $('saveBadge').className = 'badge pri';
+    $('sideVer').textContent = 'v' + cfg.version;
+    updateCompareBadge();
+    if (!silent) toast('Draft tersimpan lokal');
+  }
+  function pushHistory(label) {
+    history.unshift({ label, ver: cfg.version, at: new Date().toISOString(), snapshot: publicConfigObj() });
+    history = history.slice(0, 15);
+    localStorage.setItem(K_HIST, JSON.stringify(history));
+  }
+  function logAudit(action, detail) {
+    audits.unshift({ at: new Date().toISOString(), action, detail });
+    audits = audits.slice(0, 200);
+    localStorage.setItem(K_AUDIT, JSON.stringify(audits));
+  }
+  function bumpVersion(action, detail) {
+    cfg.version = Number(cfg.version || 1) + 1;
+    cfg.updatedAt = new Date().toISOString();
+    saveDraft(true);
+    logAudit(action, detail);
+    renderDashboard(); renderSecurity();
+  }
+  function updateSyncBanner() {
+    const hasRemote = !!(secrets.fbUrl || secrets.ghToken);
+    $('syncWarnBanner').style.display = hasRemote ? 'none' : 'block';
+    const pub = (secrets.publicSiteUrl || DEFAULT_PUB_URL).trim();
+    $('sideOpenPub').href = /^https?:\/\//i.test(pub) ? pub : DEFAULT_PUB_URL;
+  }
+  function updateCompareBadge() {
+    const b = $('liveCompareBadge');
+    if (lastLiveVer === null) { b.textContent = 'Live: Belum Dicek'; b.className = 'badge'; $('sideLiveVer').textContent = '-'; return; }
+    $('sideLiveVer').textContent = 'v' + lastLiveVer;
+    if (Number(lastLiveVer) === Number(cfg.version)) {
+      b.textContent = `SINKRON v${lastLiveVer}`; b.className = 'badge ok';
+    } else {
+      b.textContent = `BEDA: Draft v${cfg.version} / Live v${lastLiveVer}`; b.className = 'badge pri';
+    }
+  }
+
+  async function checkLive(pullIntoDraft) {
+    try {
+      const r = await fetch(pubJsonUrl(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      lastLiveVer = data.version ?? '?';
+      updateCompareBadge();
+      const info = `Web Live: <b>v${esc(lastLiveVer)}</b> · Status: <b>${esc(data.status || '-')}</b> · Fee: <b>${data.economics?.gasless ? 'Gratis' : '$' + Number(data.economics?.claimFeeUsd || 0).toFixed(2)}</b> · Diubah: ${esc(data.updatedAt || '-')}`;
+      $('liveDiffBox').innerHTML = info + (Number(lastLiveVer) !== Number(cfg.version) ? '<br><span style="color:#fbbf24">Draft lokal berbeda dari Live. Tekan <b>Simpan & Push</b> agar web publik ikut berubah.</span>' : '<br><span style="color:#6ee7b7">Sudah sinkron dengan Draft.</span>');
+      $('pubLiveStatus').textContent = `Terbaca v${lastLiveVer} dari ${secrets.publicSiteUrl}`;
+      if (pullIntoDraft) {
+        pushHistory('Sebelum Pull Live Web');
+        cfg = mergeCfg(data); saveDraft(true); renderAll();
+        logAudit('PULL_LIVE_WEB', `v${cfg.version}`);
+        toast(`Config v${cfg.version} disalin dari web live`);
+      } else {
+        toast(`Web live terdeteksi di v${lastLiveVer}`);
+      }
+    } catch (e) {
+      $('liveDiffBox').textContent = 'Gagal membaca web live: ' + e.message;
+      $('pubLiveStatus').textContent = 'Gagal cek: ' + e.message;
+      toast('Gagal membaca JSON web publik');
+    }
+  }
+
+  function openModal(title, html) { $('modalTitle').textContent = title; $('modalBody').innerHTML = html; $('modalBg').classList.add('open'); }
+  function closeModal() { $('modalBg').classList.remove('open'); }
+  function showJsonModal() {
+    const json = JSON.stringify(publicConfigObj(), null, 2);
+    openModal('Preview JSON Publik (nusa-public-config.json)', `
+      <p class="mut" style="margin-bottom:8px;">Salin untuk di-paste ke file <b>nusa-public-config.json</b> di repo publik <b>nusa-token-id/NUSA-TOKEN-</b>.</p>
+      <textarea class="input mono" readonly style="min-height:300px;font-size:11.5px;">${esc(json)}</textarea>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn pri" id="mCopyJson">Salin Semua JSON</button>
+        <button class="btn" id="mDlJson">Download File</button>
+      </div>`);
+    $('mCopyJson').onclick = () => copyText(json);
+    $('mDlJson').onclick = () => downloadFile('nusa-public-config.json', json, 'application/json');
+  }
+  function downloadFile(name, content, type) {
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type }));
+      a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      toast('Mengunduh ' + name);
+    } catch { showJsonModal(); }
+  }
+
+  function fbEndpoint(path) {
+    const base = (secrets.fbUrl || '').trim().replace(/\/+$/, '');
+    if (!base || !/^https:\/\//i.test(base)) throw new Error('Isi Firebase Database URL terlebih dahulu');
+    const auth = (secrets.fbAuth || '').trim();
+    return `${base}/${path}.json` + (auth ? `?auth=${encodeURIComponent(auth)}` : '');
+  }
+  async function fbPush() {
+    try {
+      $('fbStatus').textContent = 'Mengirim ke Firebase...';
+      cfg.firebaseUrl = (secrets.fbUrl || '').trim().replace(/\/+$/, '');
+      const r = await fetch(fbEndpoint('nusa_public_config'), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(publicConfigObj()) });
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' — cek URL / Firebase Rules');
+      logAudit('FIREBASE_PUSH', `v${cfg.version}`);
+      $('fbStatus').textContent = 'Berhasil Push Firebase pukul ' + new Date().toLocaleTimeString('id-ID');
+      return true;
+    } catch (e) { $('fbStatus').textContent = 'Gagal Firebase: ' + e.message; return false; }
+  }
+  async function fbPull() {
+    try {
+      const r = await fetch(fbEndpoint('nusa_public_config'), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json(); if (!data) throw new Error('Data Firebase kosong');
+      pushHistory('Sebelum Pull Firebase'); cfg = mergeCfg(data); saveDraft(true); renderAll();
+      logAudit('FIREBASE_PULL', `v${cfg.version}`); toast('Config ditarik dari Firebase');
+    } catch (e) { $('fbStatus').textContent = 'Gagal Pull: ' + e.message; toast(e.message); }
+  }
+  async function fbPullReqs() {
+    try {
+      const r = await fetch(fbEndpoint('nusa_requests'), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const obj = await r.json();
+      reqs = obj ? Object.entries(obj).map(([id, v]) => ({ id, ...v })).reverse() : [];
+      localStorage.setItem(K_REQS, JSON.stringify(reqs));
+      renderRequests(); renderDashboard(); toast(`Ditarik ${reqs.length} antrian`);
+    } catch (e) { toast('Firebase Reqs: ' + e.message); }
+  }
+
+  async function ghCommit() {
+    const { ghOwner, ghRepo, ghBranch, ghPath, ghToken } = secrets;
+    if (!ghOwner || !ghRepo || !ghToken) { $('ghStatus').textContent = 'Lengkapi Owner, Repo, dan PAT.'; return false; }
+    const path = (ghPath || 'nusa-public-config.json').replace(/^\/+/, '');
+    const branch = ghBranch || 'main';
+    const url = `https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/${path}`;
+    const headers = { Authorization: `Bearer ${ghToken}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
+    try {
+      $('ghStatus').textContent = 'Membaca SHA file lama...';
+      let sha;
+      const g = await fetch(`${url}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (g.ok) sha = (await g.json()).sha;
+      else if (g.status !== 404) throw new Error('HTTP ' + g.status + ' (cek branch/token)');
+      $('ghStatus').textContent = 'Commit ke GitHub...';
+      const payload = { message: `chore(config): update ${path} v${cfg.version}`, content: utf8ToB64(JSON.stringify(publicConfigObj(), null, 2)), branch };
+      if (sha) payload.sha = sha;
+      const p = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(payload) });
+      if (!p.ok) throw new Error('HTTP ' + p.status + ': ' + (await p.text()).slice(0, 120));
+      logAudit('GITHUB_COMMIT', `${ghOwner}/${ghRepo}@${branch} v${cfg.version}`);
+      $('ghStatus').textContent = 'Commit sukses! Tunggu ±1-3 menit untuk rebuild GitHub Pages.';
+      return true;
+    } catch (e) { $('ghStatus').textContent = 'Gagal GitHub: ' + e.message; return false; }
+  }
+  async function ghPull() {
+    const { ghOwner, ghRepo, ghBranch, ghPath, ghToken } = secrets;
+    if (!ghOwner || !ghRepo) return toast('Isi Owner dan Repo');
+    const url = `https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/${(ghPath || 'nusa-public-config.json').replace(/^\/+/, '')}?ref=${encodeURIComponent(ghBranch || 'main')}`;
+    const headers = ghToken ? { Authorization: `Bearer ${ghToken}`, Accept: 'application/vnd.github+json' } : { Accept: 'application/vnd.github+json' };
+    try {
+      const r = await fetch(url, { headers, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = JSON.parse(b64ToUtf8((await r.json()).content));
+      pushHistory('Sebelum Pull GitHub'); cfg = mergeCfg(data); saveDraft(true); renderAll();
+      logAudit('GITHUB_PULL', `v${cfg.version}`); toast('Config ditarik dari GitHub');
+    } catch (e) { $('ghStatus').textContent = 'Gagal Pull: ' + e.message; toast(e.message); }
+  }
+
+  async function generateMerkle() {
+    const elig = (cfg.allowlist || []).filter(p => (p.status || 'ELIGIBLE') === 'ELIGIBLE');
+    if (!elig.length) return toast('Belum ada peserta ELIGIBLE di allowlist');
+    try {
+      const entries = [];
+      for (const p of elig) {
+        const w = String(p.wallet || '').trim().toLowerCase(); if (!w) continue;
+        const tot = Math.round(totalOf(p));
+        entries.push({ w, tot, leaf: await sha256(`${w}:${tot}`) });
+      }
+      entries.sort((a, b) => a.leaf.localeCompare(b.leaf));
+      let layers = [entries.map(e => e.leaf)];
+      while (layers[layers.length - 1].length > 1) {
+        const cur = [...layers[layers.length - 1]];
+        if (cur.length % 2 === 1) cur.push(cur[cur.length - 1]);
+        const next = [];
+        for (let i = 0; i < cur.length; i += 2) {
+          const a = cur[i], b = cur[i + 1];
+          next.push(await sha256(a <= b ? a + b : b + a));
+        }
+        layers.push(next);
+      }
+      const root = layers[layers.length - 1][0], leaves = {};
+      entries.forEach((e, idx) => {
+        const proof = []; let pos = idx;
+        for (let l = 0; l < layers.length - 1; l++) {
+          const arr = layers[l], pairIdx = pos % 2 === 0 ? pos + 1 : pos - 1;
+          proof.push(arr[pairIdx] !== undefined ? arr[pairIdx] : arr[pos]);
+          pos = Math.floor(pos / 2);
+        }
+        leaves[e.w] = { total: e.tot, leaf: e.leaf, proof };
+      });
+      pushHistory('Sebelum Generate Merkle');
+      cfg.merkle = { root, generatedAt: new Date().toISOString(), count: entries.length, leaves };
+      bumpVersion('MERKLE_GEN', `Root ${root.slice(0, 12)}... (${entries.length} wallet)`);
+      renderMerkle(); toast(`Merkle Root dibuat (${entries.length} wallet)`);
+    } catch (e) { toast(e.message); }
+  }
+
+  function totalOf(p) {
+    return Number(p.base ?? cfg.economics.baseAllocation) + Number(p.misi || 0) + Number(p.checkin || 0) + Number(p.referralCount || 0) * Number(cfg.economics.referralReward || 0) + Number(p.bonus || 0);
+  }
+  function renderDashboard() {
+    const elig = cfg.allowlist.filter(p => (p.status || 'ELIGIBLE') === 'ELIGIBLE');
+    const alloc = elig.reduce((s, p) => s + totalOf(p), 0);
+    $('kUsers').textContent = fmt(cfg.allowlist.length);
+    $('kElig').textContent = fmt(elig.length);
+    $('kAlloc').textContent = `${fmt(alloc)} ${cfg.symbol}`;
+    $('kVal').textContent = '$' + fmt(Math.round(alloc * Number(cfg.economics.tokenPriceUsd || 0)));
+    $('nbUsers').textContent = cfg.allowlist.length;
+    $('nbReqs').textContent = reqs.filter(r => r.status === 'PENDING' || r.status === 'NEW').length;
+    $('dashStatus').textContent = cfg.status;
+    $('dashStatus').className = 'badge ' + (cfg.status === 'LIVE' ? 'ok' : cfg.status === 'ENDED' ? 'err' : 'pri');
+    $('dashMeta').innerHTML = `Versi Draft: <b>v${cfg.version}</b> · Fee Klaim: <b>${cfg.economics.gasless ? 'Gratis' : '$' + Number(cfg.economics.claimFeeUsd).toFixed(2)}</b> · Fee BNB: <span class="mono">${esc(shortAddr(cfg.economics.feeReceiverBnb))}</span>`;
+    $('dashAudit').innerHTML = audits.slice(0, 6).map(a => `<div style="margin-bottom:5px;"><b>${esc(a.action)}</b> — ${esc(a.detail)} <span class="mut">(${new Date(a.at).toLocaleTimeString('id-ID')})</span></div>`).join('') || 'Belum ada aktivitas.';
+  }
+  function renderConfigForm() {
+    document.querySelectorAll('[data-cfg]').forEach(el => el.value = cfg[el.dataset.cfg] ?? '');
+    document.querySelectorAll('[data-link]').forEach(el => el.value = cfg.links[el.dataset.link] ?? '');
+    document.querySelectorAll('[data-eco]').forEach(el => el.value = cfg.economics[el.dataset.eco] ?? '');
+    $('cfgAllowNonEvm').value = String(!!cfg.allowNonEvm);
+    $('ecoGasless').value = String(!!cfg.economics.gasless);
+    const sum = (cfg.tokenomics || []).reduce((s, t) => s + Number(t.pct || 0), 0);
+    $('tokPctSum').textContent = sum + '%'; $('tokPctSum').style.color = sum === 100 ? '#6ee7b7' : '#fca5a5';
+    $('tokEditor').innerHTML = (cfg.tokenomics || []).map((t, i) => `
+      <div class="grid g4" style="margin-bottom:8px;align-items:center;">
+        <input class="input" data-ti="${i}" data-tk="label" value="${esc(t.label)}" />
+        <input class="input" type="number" data-ti="${i}" data-tk="pct" value="${esc(t.pct)}" />
+        <input class="input" data-ti="${i}" data-tk="vesting" value="${esc(t.vesting || '')}" />
+        <div style="display:flex;gap:6px;"><input class="input" type="color" data-ti="${i}" data-tk="color" value="${esc(t.color || '#10b981')}" style="padding:2px;width:48px;" /><button class="btn sm err" data-deltok="${i}">Hapus</button></div>
+      </div>`).join('');
+    $('tokEditor').querySelectorAll('[data-ti]').forEach(el => el.oninput = () => {
+      const i = Number(el.dataset.ti), k = el.dataset.tk;
+      cfg.tokenomics[i][k] = k === 'pct' ? Number(el.value || 0) : el.value; saveDraft(true);
+      const sm = cfg.tokenomics.reduce((s, t) => s + Number(t.pct || 0), 0);
+      $('tokPctSum').textContent = sm + '%'; $('tokPctSum').style.color = sm === 100 ? '#6ee7b7' : '#fca5a5';
+    });
+    $('tokEditor').querySelectorAll('[data-deltok]').forEach(b => b.onclick = () => { cfg.tokenomics.splice(Number(b.dataset.deltok), 1); saveDraft(true); renderConfigForm(); });
+  }
+  function renderParticipants() {
+    const q = ($('pSearch').value || '').toLowerCase().trim(), flt = $('pFilter').value;
+    const rows = cfg.allowlist.map((p, idx) => ({ p, idx })).filter(({ p }) => (flt === 'ALL' || (p.status || 'ELIGIBLE') === flt) && (!q || String(p.wallet || '').toLowerCase().includes(q) || String(p.note || '').toLowerCase().includes(q)));
+    $('pSummary').textContent = `Menampilkan ${rows.length} dari ${cfg.allowlist.length} peserta`;
+    $('pBody').innerHTML = rows.length ? rows.map(({ p, idx }) => {
+      const cls = p.status === 'BLOCKED' ? 'err' : p.status === 'PENDING' ? 'pri' : 'ok';
+      return `<tr><td class="mono">${esc(shortAddr(p.wallet))}<div class="mut">${esc(p.note || '')}</div></td><td>${fmt(p.base ?? cfg.economics.baseAllocation)}</td><td>${fmt(p.misi || 0)}</td><td>${fmt(p.checkin || 0)}</td><td>${fmt(p.referralCount || 0)}</td><td><b>${fmt(p.bonus || 0)}</b></td><td><b style="color:#6ee7b7">${fmt(totalOf(p))}</b></td><td><span class="badge ${cls}">${esc(p.status || 'ELIGIBLE')}</span></td><td><button class="btn sm" data-editp="${idx}">Edit</button> <button class="btn sm err" data-delp="${idx}">Hapus</button></td></tr>`;
+    }).join('') : `<tr><td colspan="9" class="mut" style="text-align:center;">Belum ada peserta.</td></tr>`;
+    $('pBody').querySelectorAll('[data-editp]').forEach(b => b.onclick = () => openUserModal(Number(b.dataset.editp)));
+    $('pBody').querySelectorAll('[data-delp]').forEach(b => b.onclick = () => { if (confirm('Hapus peserta ini?')) { cfg.allowlist.splice(Number(b.dataset.delp), 1); saveDraft(true); renderParticipants(); renderDashboard(); } });
+  }
+  function openUserModal(idx) {
+    const isNew = idx === null || idx === undefined;
+    const p = isNew ? { wallet: '', base: cfg.economics.baseAllocation, misi: 0, checkin: 0, referralCount: 0, bonus: 0, status: 'ELIGIBLE', note: '' } : cfg.allowlist[idx];
+    openModal(isNew ? 'Tambah Peserta' : 'Edit Peserta', `
+      <div class="field"><label>Alamat Wallet</label><input class="input mono" id="muWallet" value="${esc(p.wallet)}" /></div>
+      <div class="grid g3">
+        <div class="field"><label>Base</label><input class="input" type="number" id="muBase" value="${esc(p.base ?? cfg.economics.baseAllocation)}" /></div>
+        <div class="field"><label>Misi</label><input class="input" type="number" id="muMisi" value="${esc(p.misi || 0)}" /></div>
+        <div class="field"><label>Check-in</label><input class="input" type="number" id="muCi" value="${esc(p.checkin || 0)}" /></div>
+        <div class="field"><label>Jml Referral</label><input class="input" type="number" id="muRef" value="${esc(p.referralCount || 0)}" /></div>
+        <div class="field"><label>Bonus Kustom</label><input class="input" type="number" id="muBonus" value="${esc(p.bonus || 0)}" /></div>
+        <div class="field"><label>Status</label><select class="input" id="muStatus"><option ${p.status==='ELIGIBLE'?'selected':''}>ELIGIBLE</option><option ${p.status==='PENDING'?'selected':''}>PENDING</option><option ${p.status==='BLOCKED'?'selected':''}>BLOCKED</option></select></div>
+      </div>
+      <div class="field"><label>Catatan</label><input class="input" id="muNote" value="${esc(p.note || '')}" /></div>
+      <button class="btn pri" id="muSave">Simpan Peserta</button>`);
+    $('muSave').onclick = () => {
+      const w = $('muWallet').value.trim(); if (!w) return toast('Wallet wajib diisi');
+      const obj = { wallet: w, base: Number($('muBase').value||0), misi: Number($('muMisi').value||0), checkin: Number($('muCi').value||0), referralCount: Number($('muRef').value||0), bonus: Number($('muBonus').value||0), status: $('muStatus').value, note: $('muNote').value.trim() };
+      if (isNew) cfg.allowlist.unshift(obj); else cfg.allowlist[idx] = obj;
+      saveDraft(true); closeModal(); renderParticipants(); renderDashboard(); toast('Peserta disimpan');
+    };
+  }
+  function renderRequests() {
+    $('reqBody').innerHTML = reqs.length ? reqs.map((r, i) => `
+      <tr><td class="mut">${esc((r.createdAt || '').slice(0, 16).replace('T', ' '))}</td><td><span class="badge">${esc(r.type || 'REQ')}</span></td><td class="mono">${esc(shortAddr(r.wallet))}</td><td class="mono">${esc(r.txHash ? shortAddr(r.txHash) : (r.ref || '-'))}</td><td>${esc(r.amount || '-')}</td><td><span class="badge ${r.status==='APPROVED'?'ok':r.status==='REJECTED'?'err':'pri'}">${esc(r.status || 'PENDING')}</span></td><td><button class="btn sm ok" data-rqok="${i}">Approve</button> <button class="btn sm err" data-rqno="${i}">Reject</button></td></tr>`).join('') : `<tr><td colspan="7" class="mut" style="text-align:center;">Belum ada antrian.</td></tr>`;
+    $('reqBody').querySelectorAll('[data-rqok]').forEach(b => b.onclick = () => setReqStatus(Number(b.dataset.rqok), 'APPROVED'));
+    $('reqBody').querySelectorAll('[data-rqno]').forEach(b => b.onclick = () => setReqStatus(Number(b.dataset.rqno), 'REJECTED'));
+  }
+  async function setReqStatus(i, status) {
+    reqs[i].status = status; localStorage.setItem(K_REQS, JSON.stringify(reqs));
+    if (reqs[i].id && secrets.fbUrl) { try { await fetch(fbEndpoint('nusa_requests/' + reqs[i].id + '/status'), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(status) }); } catch {} }
+    logAudit('REQ_' + status, `${reqs[i].type} ${shortAddr(reqs[i].wallet)}`); renderRequests(); renderDashboard();
+  }
+  function renderTasksAndPools() {
+    $('taskEditor').innerHTML = (cfg.tasks || []).map((t, i) => `
+      <div class="kpi" style="margin-bottom:8px;">
+        <div class="grid g3">
+          <input class="input" data-taski="${i}" data-tk="title" value="${esc(t.title)}" />
+          <input class="input" data-taski="${i}" data-tk="platform" value="${esc(t.platform || '')}" />
+          <input class="input" type="number" data-taski="${i}" data-tk="reward" value="${esc(t.reward)}" />
+        </div>
+        <div class="grid g3" style="margin-top:6px;">
+          <input class="input" data-taski="${i}" data-tk="desc" value="${esc(t.desc || '')}" />
+          <input class="input" data-taski="${i}" data-tk="url" value="${esc(t.url || '')}" />
+          <div style="display:flex;gap:6px;"><select class="input" data-taski="${i}" data-tk="active"><option value="true" ${t.active!==false?'selected':''}>Aktif</option><option value="false" ${t.active===false?'selected':''}>Off</option></select><button class="btn sm err" data-deltask="${i}">Hapus</button></div>
+        </div>
+      </div>`).join('');
+    $('taskEditor').querySelectorAll('[data-taski]').forEach(el => el.oninput = () => { const i = Number(el.dataset.taski), k = el.dataset.tk; cfg.tasks[i][k] = k === 'reward' ? Number(el.value || 0) : k === 'active' ? el.value === 'true' : el.value; saveDraft(true); });
+    $('taskEditor').querySelectorAll('[data-deltask]').forEach(b => b.onclick = () => { cfg.tasks.splice(Number(b.dataset.deltask), 1); saveDraft(true); renderTasksAndPools(); });
+
+    $('ciEditor').innerHTML = cfg.checkinRewards.map((v, i) => `<div class="field"><label>Hari ${i + 1}</label><input class="input" type="number" data-ci="${i}" value="${esc(v)}" /></div>`).join('');
+    $('ciEditor').querySelectorAll('[data-ci]').forEach(el => el.oninput = () => { cfg.checkinRewards[Number(el.dataset.ci)] = Number(el.value || 0); saveDraft(true); });
+
+    $('poolEditor').innerHTML = (cfg.stakingPools || []).map((p, i) => `
+      <div class="kpi" style="margin-bottom:8px;">
+        <div class="grid g4">
+          <input class="input" data-pi="${i}" data-pk="name" value="${esc(p.name)}" />
+          <input class="input" data-pi="${i}" data-pk="asset" value="${esc(p.asset)}" />
+          <input class="input" type="number" data-pi="${i}" data-pk="apy" value="${esc(p.apy)}" />
+          <div style="display:flex;gap:6px;"><input class="input" type="number" data-pi="${i}" data-pk="lockDays" value="${esc(p.lockDays)}" /><button class="btn sm err" data-delpool="${i}">Hapus</button></div>
+        </div>
+      </div>`).join('');
+    $('poolEditor').querySelectorAll('[data-pi]').forEach(el => el.oninput = () => { const i = Number(el.dataset.pi), k = el.dataset.pk; cfg.stakingPools[i][k] = ['apy', 'lockDays'].includes(k) ? Number(el.value || 0) : el.value; saveDraft(true); });
+    $('poolEditor').querySelectorAll('[data-delpool]').forEach(b => b.onclick = () => { cfg.stakingPools.splice(Number(b.dataset.delpool), 1); saveDraft(true); renderTasksAndPools(); });
+  }
+  function renderCms() {
+    document.querySelectorAll('[data-cms]').forEach(el => el.value = cfg.cms[el.dataset.cms] ?? '');
+    $('cmsBannerOn').value = String(!!cfg.cms.bannerEnabled);
+    $('cmsDomains').value = (cfg.cms.officialDomains || []).join(', ');
+    $('faqEditor').innerHTML = (cfg.faqs || []).map((f, i) => `
+      <div class="kpi" style="margin-bottom:8px;">
+        <div class="field"><label>Pertanyaan</label><input class="input" data-fi="${i}" data-fk="q" value="${esc(f.q)}" /></div>
+        <div class="field"><label>Jawaban</label><textarea class="input" data-fi="${i}" data-fk="a" style="min-height:60px;">${esc(f.a)}</textarea></div>
+        <button class="btn sm err" data-delfaq="${i}">Hapus FAQ</button>
+      </div>`).join('');
+    $('faqEditor').querySelectorAll('[data-fi]').forEach(el => el.oninput = () => { cfg.faqs[Number(el.dataset.fi)][el.dataset.fk] = el.value; saveDraft(true); });
+    $('faqEditor').querySelectorAll('[data-delfaq]').forEach(b => b.onclick = () => { cfg.faqs.splice(Number(b.dataset.delfaq), 1); saveDraft(true); renderCms(); });
+  }
+  function renderMerkle() { $('mkRoot').textContent = cfg.merkle.root || 'Belum dibuat'; $('mkCount').textContent = cfg.merkle.count || 0; }
+  function renderSync() {
+    $('secPubUrl').value = secrets.publicSiteUrl || DEFAULT_PUB_URL;
+    $('secFbUrl').value = secrets.fbUrl || cfg.firebaseUrl || '';
+    $('secFbAuth').value = secrets.fbAuth || '';
+    $('ghOwner').value = secrets.ghOwner || 'nusa-token-id';
+    $('ghRepo').value = secrets.ghRepo || 'NUSA-TOKEN-';
+    $('ghBranch').value = secrets.ghBranch || 'main';
+    $('ghPath').value = secrets.ghPath || 'nusa-public-config.json';
+    $('ghToken').value = secrets.ghToken || '';
+    updateSyncBanner();
+  }
+  function renderSecurity() {
+    $('secTtl').value = String(secrets.ttlHours ?? 24);
+    $('diagBox').innerHTML = `
+      <div>Origin Admin: <b class="mono">${esc(location.origin)}</b></div>
+      <div>Target Web Publik: <b class="mono">${esc(secrets.publicSiteUrl || DEFAULT_PUB_URL)}</b></div>
+      <div>Terpisah beda origin: <b>${location.origin !== new URL(secrets.publicSiteUrl || DEFAULT_PUB_URL).origin ? 'Ya (Terisolasi Aman)' : 'Satu Origin'}</b></div>
+      <div>Berjalan di iframe: <b>${inIframe() ? 'Ya' : 'Tidak (Standalone)'}</b></div>
+      <div>Web Crypto SHA-256: <b>${window.crypto && crypto.subtle ? 'Aktif' : 'Tidak aktif (wajib HTTPS/localhost)'}</b></div>`;
+    $('historyBox').innerHTML = history.length ? history.map((h, i) => `
+      <div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);">
+        <span><b>v${h.ver}</b> — ${esc(h.label)} <span class="mut">${new Date(h.at).toLocaleString('id-ID')}</span></span>
+        <button class="btn sm" data-rest="${i}">Restore</button>
+      </div>`).join('') : 'Belum ada snapshot riwayat.';
+    $('historyBox').querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { cfg = mergeCfg(history[Number(b.dataset.rest)].snapshot); saveDraft(true); renderAll(); toast('Snapshot dipulihkan'); });
+    $('auditBody').innerHTML = audits.slice(0, 60).map(a => `<tr><td class="mut">${new Date(a.at).toLocaleString('id-ID')}</td><td><span class="badge">${esc(a.action)}</span></td><td>${esc(a.detail)}</td></tr>`).join('') || '<tr><td colspan="3" class="mut">Kosong</td></tr>';
+  }
+  function renderAll() {
+    $('sideVer').textContent = 'v' + cfg.version;
+    updateCompareBadge();
+    renderDashboard(); renderConfigForm(); renderParticipants(); renderRequests(); renderTasksAndPools(); renderCms(); renderMerkle(); renderSync(); renderSecurity();
+  }
+  function switchMod(mod, title) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.mod === mod));
+    document.querySelectorAll('.mod').forEach(m => m.classList.toggle('active', m.id === 'mod-' + mod));
+    if (title) $('pageTitle').textContent = title;
+    $('sidebar').classList.remove('open');
+  }
+  async function ensurePin() { if (!secrets.pinHash) { secrets.pinHash = await sha256(DEFAULT_PIN); saveSecrets(); } }
+  function showApp() { $('loginWrap').style.display = 'none'; $('appWrap').style.display = 'grid'; renderAll(); checkLive(false); }
+
+  function wire() {
+    $('btnLogin').onclick = async () => {
+      try {
+        await ensurePin();
+        if (await sha256($('inpPin').value.trim()) !== secrets.pinHash) { $('loginErr').style.display = 'block'; $('loginErr').textContent = 'PIN salah.'; return; }
+        const ttl = Number($('selLoginTtl').value);
+        secrets.ttlHours = ttl; secrets.sessionUntil = ttl === 0 ? 0 : Date.now() + ttl * 3600000;
+        saveSecrets(); logAudit('LOGIN', `Sesi ${ttl === 0 ? 'manual' : ttl + ' jam'}`); $('loginErr').style.display = 'none'; showApp();
+      } catch (e) { $('loginErr').style.display = 'block'; $('loginErr').textContent = e.message; }
+    };
+    $('inpPin').onkeydown = e => { if (e.key === 'Enter') $('btnLogin').click(); };
+    $('btnLock').onclick = () => { secrets.sessionUntil = -1; saveSecrets(); $('appWrap').style.display = 'none'; $('loginWrap').style.display = 'grid'; $('inpPin').value = ''; };
+    $('btnMenu').onclick = () => $('sidebar').classList.toggle('open');
+    $('modalClose').onclick = closeModal;
+    $('modalBg').onclick = e => { if (e.target === $('modalBg')) closeModal(); };
+    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchMod(b.dataset.mod, b.childNodes[0].textContent.trim()));
+
+    $('btnCheckLive').onclick = () => checkLive(false);
+    $('btnSyncCheckLive').onclick = () => checkLive(false);
+    $('btnDashPullLive').onclick = () => checkLive(true);
+    $('btnSyncPullLive').onclick = () => checkLive(true);
+    $('btnPreviewJson').onclick = showJsonModal;
+    $('btnSyncPreview').onclick = showJsonModal;
+    $('btnExportCfg').onclick = () => downloadFile('nusa-public-config.json', JSON.stringify(publicConfigObj(), null, 2), 'application/json');
+    $('btnSyncExport').onclick = () => downloadFile('nusa-public-config.json', JSON.stringify(publicConfigObj(), null, 2), 'application/json');
+
+    $('btnSavePublish').onclick = async () => {
+      pushHistory('Simpan & Push');
+      bumpVersion('SAVE_PUBLISH', `Simpan v${cfg.version + 1}`);
+      const results = [];
+      if (secrets.fbUrl) results.push((await fbPush()) ? 'Firebase OK' : 'Firebase GAGAL');
+      if (secrets.ghToken) results.push((await ghCommit()) ? 'GitHub OK' : 'GitHub GAGAL');
+      if (!results.length) {
+        toast('Draft tersimpan lokal. Atur Firebase/GitHub atau Download JSON.');
+        return;
+      }
+      const allOk = results.every(r => r.endsWith('OK'));
+      $('saveBadge').textContent = allOk ? `v${cfg.version} Terkirim` : `v${cfg.version} Parsial`;
+      $('saveBadge').className = allOk ? 'badge ok' : 'badge pri';
+      toast(results.join(' · '));
+      if (secrets.fbUrl && results.includes('Firebase OK')) setTimeout(() => checkLive(false), 1200);
+    };
+
+    document.querySelectorAll('[data-setstatus]').forEach(b => b.onclick = () => { cfg.status = b.dataset.setstatus; bumpVersion('STATUS', cfg.status); renderConfigForm(); toast('Status diubah ke ' + cfg.status); });
+    $('btnDashPullFb').onclick = () => { switchMod('requests', 'Klaim & Staking Queue'); fbPullReqs(); };
+    $('btnDashMerkle').onclick = () => { switchMod('merkle', 'Merkle Snapshot'); generateMerkle(); };
+
+    document.querySelectorAll('[data-cfg]').forEach(el => el.oninput = () => { cfg[el.dataset.cfg] = el.dataset.cfg === 'chainId' ? Number(el.value || 0) : el.value; saveDraft(true); });
+    document.querySelectorAll('[data-link]').forEach(el => el.oninput = () => { cfg.links[el.dataset.link] = el.value; saveDraft(true); });
+    document.querySelectorAll('[data-eco]').forEach(el => el.oninput = () => {
+      const k = el.dataset.eco, nums = ['totalSupply','airdropAllocationPct','baseAllocation','referralReward','tokenPriceUsd','claimFeeUsd','withdrawFeeUsd'];
+      cfg.economics[k] = nums.includes(k) ? Number(el.value || 0) : el.value; saveDraft(true);
+    });
+    $('cfgAllowNonEvm').onchange = e => { cfg.allowNonEvm = e.target.value === 'true'; saveDraft(true); };
+    $('ecoGasless').onchange = e => { cfg.economics.gasless = e.target.value === 'true'; saveDraft(true); };
+    $('btnAddTok').onclick = () => { cfg.tokenomics.push({ label: 'Pos Baru', pct: 0, color: '#64748b', vesting: '-' }); saveDraft(true); renderConfigForm(); };
+
+    $('btnAddUser').onclick = () => openUserModal(null);
+    $('pSearch').oninput = renderParticipants; $('pFilter').onchange = renderParticipants;
+    $('btnBulkBonus').onclick = () => {
+      openModal('Tambah Bonus Kustom Massal', `<div class="field"><label>Tambahkan ke semua ELIGIBLE ($NUSA)</label><input class="input" type="number" id="bbVal" value="50" /></div><button class="btn pri" id="bbApply">Terapkan</button>`);
+      $('bbApply').onclick = () => { const v = Number($('bbVal').value || 0); cfg.allowlist.forEach(p => { if ((p.status || 'ELIGIBLE') === 'ELIGIBLE') p.bonus = Number(p.bonus || 0) + v; }); bumpVersion('BULK_BONUS', `+${v}`); closeModal(); renderParticipants(); };
+    };
+    $('btnOpenImportCsv').onclick = () => {
+      openModal('Import Massal (wallet,bonus,catatan)', `<textarea class="input mono" id="impTa" placeholder="0x1111...,50,Winner"></textarea><button class="btn pri" id="impRun" style="margin-top:8px;">Import</button>`);
+      $('impRun').onclick = () => {
+        let added = 0;
+        $('impTa').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).forEach(ln => {
+          const [w, bn, note] = ln.split(',').map(x => (x || '').trim());
+          if (w && !cfg.allowlist.some(p => p.wallet.toLowerCase() === w.toLowerCase())) {
+            cfg.allowlist.push({ wallet: w, base: cfg.economics.baseAllocation, misi: 0, checkin: 0, referralCount: 0, bonus: Number(bn || 0), status: 'ELIGIBLE', note: note || '' });
+            added++;
+          }
+        });
+        bumpVersion('IMPORT_CSV', `${added} peserta`); closeModal(); renderParticipants(); toast(`${added} peserta ditambahkan`);
+      };
+    };
+    $('btnExportCsv').onclick = () => {
+      const hdr = 'wallet,base,misi,checkin,referralCount,bonus,total,status,note\n';
+      const body = cfg.allowlist.map(p => [p.wallet, p.base??cfg.economics.baseAllocation, p.misi||0, p.checkin||0, p.referralCount||0, p.bonus||0, totalOf(p), p.status||'ELIGIBLE', `"${String(p.note||'').replace(/"/g,'""')}"`].join(',')).join('\n');
+      downloadFile('nusa-allowlist.csv', hdr + body, 'text/csv');
+    };
+
+    $('btnPullReqs').onclick = fbPullReqs;
+    $('btnClearReqs').onclick = () => { reqs = reqs.filter(r => r.status === 'PENDING' || r.status === 'NEW'); localStorage.setItem(K_REQS, JSON.stringify(reqs)); renderRequests(); };
+    $('btnAddTask').onclick = () => { cfg.tasks.push({ id: 't' + Date.now(), title: 'Misi Baru', desc: '', platform: 'Sosial', reward: 25, url: '', required: false, active: true }); saveDraft(true); renderTasksAndPools(); };
+    $('btnAddPool').onclick = () => { cfg.stakingPools.push({ id: 'p' + Date.now(), name: 'Pool Baru', asset: '$NUSA', apy: 20, lockDays: 30, minDeposit: 100, active: true }); saveDraft(true); renderTasksAndPools(); };
+
+    document.querySelectorAll('[data-cms]').forEach(el => el.oninput = () => { cfg.cms[el.dataset.cms] = el.value; saveDraft(true); });
+    $('cmsBannerOn').onchange = e => { cfg.cms.bannerEnabled = e.target.value === 'true'; saveDraft(true); };
+    $('cmsDomains').oninput = e => { cfg.cms.officialDomains = e.target.value.split(',').map(s => s.trim()).filter(Boolean); saveDraft(true); };
+    $('btnAddFaq').onclick = () => { cfg.faqs.push({ q: 'Pertanyaan baru?', a: 'Jawaban di sini.' }); saveDraft(true); renderCms(); };
+
+    $('btnGenMerkle').onclick = generateMerkle;
+    $('btnExportMerkle').onclick = () => downloadFile('merkle-snapshot.json', JSON.stringify(cfg.merkle, null, 2), 'application/json');
+    $('btnMkInspect').onclick = () => { const l = cfg.merkle.leaves && cfg.merkle.leaves[$('mkInspect').value.trim().toLowerCase()]; $('mkInspectOut').textContent = l ? JSON.stringify({ root: cfg.merkle.root, ...l }, null, 2) : 'Wallet tidak ditemukan.'; };
+
+    const bindSec = (id, key) => $(id).oninput = e => { secrets[key] = e.target.value.trim(); saveSecrets(); if (key === 'fbUrl') { cfg.firebaseUrl = secrets.fbUrl; saveDraft(true); } };
+    bindSec('secPubUrl', 'publicSiteUrl');
+    bindSec('secFbUrl', 'fbUrl'); bindSec('secFbAuth', 'fbAuth');
+    bindSec('ghOwner', 'ghOwner'); bindSec('ghRepo', 'ghRepo'); bindSec('ghBranch', 'ghBranch'); bindSec('ghPath', 'ghPath'); bindSec('ghToken', 'ghToken');
+    $('btnFbPush').onclick = async () => toast((await fbPush()) ? 'Push Firebase berhasil!' : 'Push Firebase gagal');
+    $('btnFbPull').onclick = fbPull;
+    $('btnFbTest').onclick = async () => { try { const r = await fetch(fbEndpoint('nusa_public_config'), { cache: 'no-store' }); $('fbStatus').textContent = r.ok ? 'Koneksi OK (HTTP ' + r.status + ')' : 'Error HTTP ' + r.status; } catch (e) { $('fbStatus').textContent = e.message; } };
+    $('btnGhCommit').onclick = async () => toast((await ghCommit()) ? 'Commit GitHub berhasil!' : 'Commit GitHub gagal');
+    $('btnGhPull').onclick = ghPull;
+
+    $('btnSyncImportOpen').onclick = () => {
+      openModal('Import JSON Config', `<textarea class="input mono" id="impJsonTa" style="min-height:200px;"></textarea><button class="btn pri" id="impJsonGo" style="margin-top:8px;">Terapkan JSON</button>`);
+      $('impJsonGo').onclick = () => { try { pushHistory('Sebelum Import JSON'); cfg = mergeCfg(JSON.parse($('impJsonTa').value)); saveDraft(true); renderAll(); closeModal(); toast('JSON diterapkan'); } catch { toast('Format JSON tidak valid'); } };
+    };
+    $('inpImportFile').onchange = e => {
+      const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+      rd.onload = () => { try { pushHistory('Sebelum Import File'); cfg = mergeCfg(JSON.parse(rd.result)); saveDraft(true); renderAll(); toast('File JSON diimpor'); } catch { toast('File JSON rusak'); } };
+      rd.readAsText(f);
+    };
+
+    $('btnChangePin').onclick = async () => {
+      try {
+        if (await sha256($('oldPin').value.trim()) !== secrets.pinHash) return toast('PIN lama salah');
+        const np = $('newPin').value.trim(); if (np.length < 4) return toast('PIN baru minimal 4 karakter');
+        secrets.pinHash = await sha256(np); saveSecrets(); $('oldPin').value = ''; $('newPin').value = '';
+        logAudit('PIN_CHANGED', 'PIN diperbarui'); toast('PIN berhasil diganti');
+      } catch (e) { toast(e.message); }
+    };
+    $('btnSaveTtl').onclick = () => { const ttl = Number($('secTtl').value); secrets.ttlHours = ttl; secrets.sessionUntil = ttl === 0 ? 0 : Date.now() + ttl * 3600000; saveSecrets(); renderSecurity(); toast('Pengaturan sesi disimpan'); };
+    $('btnFactoryReset').onclick = () => { if (confirm('Reset seluruh draft ke default?')) { pushHistory('Sebelum Reset'); cfg = structuredClone(DEFAULT_CFG); saveDraft(true); renderAll(); toast('Draft di-reset'); } };
+    $('btnExportAudit').onclick = () => downloadFile('nusa-audit-log.json', JSON.stringify(audits, null, 2), 'application/json');
+  }
+
+  loadAllStorage();
+  if (inIframe()) $('iframeWarnLogin').style.display = 'block';
+  wire();
+  const activeSession = secrets.pinHash && (secrets.sessionUntil === 0 || (secrets.sessionUntil && Date.now() < secrets.sessionUntil));
+  if (activeSession) showApp();
+})();
+</script>
+</body>
+</html>
